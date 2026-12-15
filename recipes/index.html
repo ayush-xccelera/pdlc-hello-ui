@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>recipes</title>
+  <meta name="description" content="A small recipe box: add a recipe, see the latest ones and filter by tag.">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400;12..96,600;12..96,800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/styles.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <header class="masthead">
+    <div class="wrap masthead-inner">
+      <h1 class="wordmark">recipes</h1>
+      <a class="jump" href="#add">Add a recipe</a>
+    </div>
+  </header>
+
+  <main class="wrap layout">
+    <section class="latest" aria-labelledby="latest-title">
+      <div class="latest-head">
+        <h2 id="latest-title">Latest recipes</h2>
+        <form id="filter" class="filter" role="search">
+          <label for="filter-tag">Filter by tag</label>
+          <div class="filter-row">
+            <input id="filter-tag" name="tag" type="text" maxlength="30" placeholder="e.g. dinner" autocomplete="off">
+            <button type="submit" class="btn-quiet">Filter</button>
+            <button type="button" id="show-all" class="btn-quiet" hidden>Show all</button>
+          </div>
+        </form>
+      </div>
+      <p id="list-status" class="status" role="status" aria-live="polite">Loading recipes…</p>
+      <ol id="recipe-list" class="recipe-list"></ol>
+    </section>
+
+    <aside class="add" id="add" aria-labelledby="add-title">
+      <form id="add-form" class="add-form" novalidate>
+        <h2 id="add-title">Add a recipe</h2>
+
+        <label for="title">Title</label>
+        <input id="title" name="title" type="text" maxlength="120" required>
+
+        <fieldset>
+          <legend>Ingredients</legend>
+          <div id="ingredients" class="rows"></div>
+          <button type="button" class="btn-add" id="add-ingredient">Add ingredient</button>
+        </fieldset>
+
+        <fieldset>
+          <legend>Steps</legend>
+          <ol id="steps" class="rows steps-rows"></ol>
+          <button type="button" class="btn-add" id="add-step">Add step</button>
+        </fieldset>
+
+        <div class="pair">
+          <div>
+            <label for="time">Cooking time (min)</label>
+            <input id="time" name="cookingTimeMinutes" type="number" min="1" max="10000" step="1" inputmode="numeric">
+          </div>
+          <div>
+            <label for="servings">Servings</label>
+            <input id="servings" name="servings" type="number" min="1" max="1000" step="1" inputmode="numeric">
+          </div>
+        </div>
+
+        <label for="tags">Tags <span class="hint">(comma separated)</span></label>
+        <input id="tags" name="tags" type="text" placeholder="dinner, vegan" autocomplete="off">
+
+        <p id="form-error" class="form-error" role="alert"></p>
+        <button type="submit" class="btn-primary" id="save">Save recipe</button>
+      </form>
+    </aside>
+  </main>
+
+  <template id="ingredient-row">
+    <div class="row ingredient-row">
+      <input type="text" class="ing-amount" maxlength="40" placeholder="Amount" aria-label="Amount">
+      <input type="text" class="ing-name" maxlength="80" placeholder="Ingredient" aria-label="Ingredient">
+      <button type="button" class="btn-remove" aria-label="Remove ingredient">×</button>
+    </div>
+  </template>
+
+  <template id="step-row">
+    <li class="row step-row">
+      <textarea class="step-text" maxlength="1000" rows="2" placeholder="What to do" aria-label="Step"></textarea>
+      <button type="button" class="btn-remove" aria-label="Remove step">×</button>
+    </li>
+  </template>
+</body>
+</html>
