@@ -6,11 +6,18 @@ const listStatus = $('#list-status')
 const filterForm = $('#filter')
 const filterInput = $('#filter-tag')
 const showAll = $('#show-all')
+const searchForm = $('#search')
+const searchInput = $('#search-q')
 const form = $('#add-form')
 const formError = $('#form-error')
 const saveBtn = $('#save')
 
+const SEARCH_PAUSE_MS = 300
+
 let currentTag = ''
+let currentQ = ''
+let searchTimer
+let requestId = 0
 
 // ---------- helpers: every piece of recipe text goes in as text, never HTML ----------
 
@@ -79,25 +86,45 @@ async function load(tag = currentTag) {
   listStatus.textContent = 'Loading recipes…'
   const qs = new URLSearchParams({ limit: String(LIMITS.listMax) })
   if (currentTag) qs.set('tag', currentTag)
+  if (currentQ) qs.set('q', currentQ)
+  // Only the newest request may update the page; a slow older reply is dropped.
+  const mine = ++requestId
   try {
     const res = await fetch(`/api/recipes?${qs}`, { headers: { Accept: 'application/json' } })
     const data = await res.json().catch(() => ({}))
+    if (mine !== requestId) return
     if (!res.ok) throw new Error(data.error || 'Could not load recipes')
     list.replaceChildren(...data.recipes.map(renderRecipe))
     if (data.recipes.length === 0) {
-      listStatus.textContent = currentTag
-        ? `No recipes tagged “${currentTag}” yet.`
-        : 'No recipes yet. Add the first one.'
+      if (currentQ) {
+        listStatus.textContent = `No recipes match “${currentQ}”${currentTag ? ` tagged “${currentTag}”` : ''}.`
+      } else {
+        listStatus.textContent = currentTag
+          ? `No recipes tagged “${currentTag}” yet.`
+          : 'No recipes yet. Add the first one.'
+      }
     } else {
-      listStatus.textContent = currentTag
-        ? `Showing recipes tagged “${currentTag}”, newest first.`
+      const parts = []
+      if (currentQ) parts.push(`matching “${currentQ}”`)
+      if (currentTag) parts.push(`tagged “${currentTag}”`)
+      listStatus.textContent = parts.length
+        ? `Showing recipes ${parts.join(' ')}, newest first.`
         : 'Newest first.'
     }
   } catch (err) {
+    if (mine !== requestId) return
     list.replaceChildren()
     listStatus.textContent = err.message
   }
 }
+
+// Search: reload once, SEARCH_PAUSE_MS after the last keystroke; the tag is kept.
+searchInput.addEventListener('input', () => {
+  currentQ = searchInput.value.trim()
+  clearTimeout(searchTimer)
+  searchTimer = setTimeout(() => load(currentTag), SEARCH_PAUSE_MS)
+})
+searchForm.addEventListener('submit', (e) => e.preventDefault())
 
 filterForm.addEventListener('submit', (e) => {
   e.preventDefault()
@@ -192,7 +219,10 @@ form.addEventListener('submit', async (e) => {
     if (!res.ok) throw new Error(data.error || 'Could not save the recipe')
     form.reset()
     resetRows()
-    // Show the new recipe at the top of the full list.
+    // Show the new recipe at the top of the full list: clear search and tag.
+    clearTimeout(searchTimer)
+    searchInput.value = ''
+    currentQ = ''
     await load('')
     $('#latest-title').scrollIntoView({ behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth' })
   } catch (err) {

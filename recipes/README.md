@@ -10,7 +10,7 @@ Static page plus Vercel serverless functions on MongoDB Atlas (see the stack dec
 | `index.html`, `styles.css`, `app.js` | The single page |
 | `lib/recipe.js` | Validation, query parsing and output shaping (pure; used by the API, the page and the tests) |
 | `lib/db.js` | The one MongoDB client, reused per function instance, and the indexes |
-| `api/recipes.js` | `GET /api/recipes?tag=&limit=` and `POST /api/recipes` |
+| `api/recipes.js` | `GET /api/recipes?q=&tag=&limit=` (`q`: title text, at most 60 characters, case-insensitive, special characters match themselves; combines with `tag` and `limit`; a bad `q` gets 400) and `POST /api/recipes` |
 | `api/health.js` | `GET /api/health`: pings the database |
 | `test/` | `node --test` tests; they need no database |
 

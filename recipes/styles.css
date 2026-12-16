@@ -89,9 +89,11 @@ h2 {
   border-bottom: 2px solid var(--ink);
 }
 
-.filter label { display: block; font-size: var(--text-sm); color: var(--muted); margin-bottom: 0.25rem; }
+.filter label, .search label { display: block; font-size: var(--text-sm); color: var(--muted); margin-bottom: 0.25rem; }
 .filter-row { display: flex; gap: 0.5rem; }
 .filter-row input { width: 12rem; }
+.search { margin-bottom: 0.75rem; }
+.search input { width: 100%; max-width: 24rem; }
 
 .status { color: var(--muted); font-size: var(--text-sm); margin: 0.75rem 0 0; }
 
