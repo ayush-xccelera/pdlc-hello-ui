@@ -23,7 +23,7 @@
     <section class="latest" aria-labelledby="latest-title">
       <div class="latest-head">
         <h2 id="latest-title">Latest recipes</h2>
-        <form id="filter" class="filter" role="search">
+        <form id="filter" class="filter" role="search" aria-label="Filter recipes by tag">
           <label for="filter-tag">Filter by tag</label>
           <div class="filter-row">
             <input id="filter-tag" name="tag" type="text" maxlength="30" placeholder="e.g. dinner" autocomplete="off">
@@ -32,6 +32,10 @@
           </div>
         </form>
       </div>
+      <form id="search" class="search" role="search" aria-label="Search recipes by title">
+        <label for="search-q">Search by title</label>
+        <input id="search-q" name="q" type="search" maxlength="60" placeholder="e.g. soup" autocomplete="off">
+      </form>
       <p id="list-status" class="status" role="status" aria-live="polite">Loading recipes…</p>
       <ol id="recipe-list" class="recipe-list"></ol>
     </section>
