@@ -13,6 +13,7 @@ export const LIMITS = Object.freeze({
   servings: 1000,
   tags: 10,
   tag: 30,
+  query: 60,
   listDefault: 20,
   listMax: 50,
 })
@@ -109,15 +110,22 @@ export function validateRecipe(input) {
   return { value: recipe }
 }
 
-// Parse the query of GET /api/recipes. Returns { value: { tag, limit } } or { error }.
-// `tag` is always a plain string (or undefined), never an object, so it cannot
-// carry query operators.
+// Parse the query of GET /api/recipes. Returns { value: { tag, limit, q? } } or { error }.
+// `tag` and `q` are always plain strings (or undefined), never objects, so they
+// cannot carry query operators. `q` is set only when a non-empty search was given.
 export function parseListQuery(query = {}) {
   let tag
   if (!isEmpty(query.tag)) {
     if (typeof query.tag !== 'string') return { error: 'Filter by one tag at a time' }
     tag = normalizeTag(query.tag)
     if (tag.length > LIMITS.tag) return { error: `A tag is at most ${LIMITS.tag} characters` }
+  }
+
+  let q
+  if (!isEmpty(query.q)) {
+    if (typeof query.q !== 'string') return { error: 'Search by one piece of text at a time' }
+    q = query.q.trim()
+    if (q.length > LIMITS.query) return { error: `Search text is at most ${LIMITS.query} characters` }
   }
 
   let limit = LIMITS.listDefault
@@ -130,7 +138,23 @@ export function parseListQuery(query = {}) {
       return { error: `limit must be a whole number from 1 to ${LIMITS.listMax}` }
     }
   }
-  return { value: { tag: tag || undefined, limit } }
+  const value = { tag: tag || undefined, limit }
+  if (q) value.q = q
+  return { value }
+}
+
+// Escape text so it matches itself inside a regular expression.
+export function escapeRegex(s) {
+  return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')
+}
+
+// Build the MongoDB filter for the list from checked values: `tag` must match
+// exactly, `q` is a literal, case-insensitive piece of the title. Both = AND.
+export function buildListFilter({ tag, q } = {}) {
+  const filter = {}
+  if (tag) filter.tags = tag
+  if (q) filter.title = { $regex: escapeRegex(q), $options: 'i' }
+  return filter
 }
 
 // Shape a stored document for the API: `id` as a string, no `_id`.

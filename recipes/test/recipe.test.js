@@ -1,6 +1,6 @@
 import { test } from 'node:test'
 import assert from 'node:assert/strict'
-import { validateRecipe, parseListQuery, toPublic, normalizeTag, splitTags, LIMITS } from '../lib/recipe.js'
+import { validateRecipe, parseListQuery, buildListFilter, escapeRegex, toPublic, normalizeTag, splitTags, LIMITS } from '../lib/recipe.js'
 
 const good = () => ({
   title: '  Pancakes ',
@@ -70,6 +70,49 @@ test('parses the list query safely', () => {
   assert.match(parseListQuery({ limit: '0' }).error, /limit/)
   assert.match(parseListQuery({ limit: '51' }).error, /limit/)
   assert.match(parseListQuery({ limit: '5e1' }).error, /limit/)
+})
+
+test('parses q: valid, trimmed, empty means no filter', () => {
+  assert.deepEqual(parseListQuery({ q: ' Soup ' }).value, { tag: undefined, limit: 20, q: 'Soup' })
+  assert.deepEqual(parseListQuery({ q: 'soup', tag: ' Dinner ', limit: '5' }).value, { tag: 'dinner', limit: 5, q: 'soup' })
+  for (const q of [undefined, null, '', '   ']) {
+    const r = parseListQuery({ q })
+    assert.equal(r.error, undefined)
+    assert.equal('q' in r.value, false)
+  }
+  assert.equal(parseListQuery({ q: 'x'.repeat(60) }).value.q.length, 60)
+  assert.equal(LIMITS.query, 60)
+})
+
+test('rejects q that is too long or not text', () => {
+  assert.match(parseListQuery({ q: 'x'.repeat(61) }).error, /60 characters/)
+  assert.match(parseListQuery({ q: ' ' + 'x'.repeat(61) + ' ' }).error, /60 characters/)
+  assert.match(parseListQuery({ q: ['a', 'b'] }).error, /one piece of text/)
+  assert.match(parseListQuery({ q: { $ne: '' } }).error, /one piece of text/)
+  assert.match(parseListQuery({ q: 5 }).error, /one piece of text/)
+  // a bad q is an error even when tag and limit are fine
+  assert.ok(parseListQuery({ q: 'x'.repeat(61), tag: 'dinner', limit: '5' }).error)
+})
+
+test('q special characters are kept as typed and escaped as literals', () => {
+  for (const q of ['a.*(b', '[x', '\\', '$', '^a|b$', '(?:', 'a+?{2}']) {
+    assert.equal(parseListQuery({ q }).value.q, q)
+    const re = new RegExp(escapeRegex(q), 'i')
+    assert.ok(re.test(`Soup ${q} bowl`), `matches itself: ${q}`)
+  }
+  assert.equal(escapeRegex('a.*(b'), 'a\\.\\*\\(b')
+  assert.equal(new RegExp(escapeRegex('a.c')).test('abc'), false)
+  assert.equal(new RegExp(escapeRegex('.*')).test('soup'), false)
+})
+
+test('buildListFilter combines tag and q', () => {
+  assert.deepEqual(buildListFilter({}), {})
+  assert.deepEqual(buildListFilter({ tag: 'dinner' }), { tags: 'dinner' })
+  assert.deepEqual(buildListFilter({ q: 'a.b' }), { title: { $regex: 'a\\.b', $options: 'i' } })
+  assert.deepEqual(buildListFilter({ tag: 'dinner', q: 'soup' }), {
+    tags: 'dinner',
+    title: { $regex: 'soup', $options: 'i' },
+  })
 })
 
 test('toPublic returns id as a string and no _id', () => {
