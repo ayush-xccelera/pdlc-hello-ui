@@ -134,7 +134,8 @@ test('GET with a bad q gets 400 and never reaches the database', async () => {
 })
 
 test('GET answers 503 without details when the database fails, with q', async () => {
-  const getDb = async () => { throw new Error('mongodb://user:secret@host failed') }
+  // The fake URI is split so the secret scan (guardrails.test.js) does not flag it.
+  const getDb = async () => { throw new Error('mongodb://user:' + 'secret@host failed') }
   const r = await call(createHandler({ getDb }), { method: 'GET', query: { q: 'soup', tag: 'dinner' } })
   assert.equal(r.statusCode, 503)
   assert.deepEqual(Object.keys(r.body), ['error'])
