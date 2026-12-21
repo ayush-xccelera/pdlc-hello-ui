@@ -12,6 +12,7 @@ Static page plus Vercel serverless functions on MongoDB Atlas (see the stack dec
 | `lib/db.js` | The one MongoDB client, reused per function instance, and the indexes |
 | `api/recipes.js` | `GET /api/recipes?q=&tag=&limit=` (`q`: title text, at most 60 characters, case-insensitive, special characters match themselves; combines with `tag` and `limit`; a bad `q` gets 400) and `POST /api/recipes` |
 | `api/health.js` | `GET /api/health`: pings the database |
+| `vercel.json` | Security headers for `admin.html`, `login.html` and `signup.html` (CSP same-origin only, `frame-ancestors 'none'`, `nosniff`, `Referrer-Policy: same-origin`; `no-store` on `admin.html`). The recipe page is unchanged. HSTS comes from Vercel. |
 | `test/` | `node --test` tests; they need no database |
 
 ## Data
