@@ -22,6 +22,17 @@ Database `app`, collection `recipes`:
 
 Indexes (created on first connection): `{ createdAt: -1 }` and `{ tags: 1, createdAt: -1 }`.
 
+Indexes for the admin users work (TASK-22; the collections are filled by later stories), all listed in `INDEXES` in `lib/db.js`:
+
+| Collection | Indexes | Retention |
+|---|---|---|
+| `users` | `{ email: 1 }` unique, `{ createdAt: -1 }` | until the account is deleted |
+| `sessions` | `{ tokenHash: 1 }` unique, `{ expiresAt: 1 }` TTL, `{ userId: 1 }` | removed at `expiresAt` |
+| `audit_log` | `{ at: 1 }` TTL 365 days, `{ actorId: 1, at: -1 }` | 365 days (`AUDIT_RETENTION_DAYS`) |
+| `login_throttle` | `{ key: 1 }` unique, `{ expiresAt: 1 }` TTL | removed at `expiresAt` |
+
+Changing a TTL later needs `collMod` on the existing index; `createIndex` with new options fails.
+
 ## Run
 
 ```sh
