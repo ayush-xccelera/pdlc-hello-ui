@@ -1,9 +1,12 @@
 {
   "name": "recipes",
+  "version": "0.1.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "sbom": "npm sbom --sbom-format cyclonedx --omit dev --package-lock-only",
+    "licences": "node scripts/check-licences.js"
   },
   "dependencies": {
     "mongodb": "^7.10.0"
